@@ -3,6 +3,7 @@
 #include<vector>
 #include<cmath>
 #include<algorithm>
+#include<ranges>
 #include<stdexcept>
 
 using Matrix = std :: vector< std :: vector <double> >;
@@ -35,10 +36,20 @@ void printMatrix(const Matrix& matrix){
     }
 }
 
-Matrix gaussianElimination(Matrix& A, std :: size_t& swapCounter){
+bool gaussianElimination(Matrix& A, std :: size_t& swapCounter, double reltol){
     swapCounter = 0;
     
     requireSquare(A);
+
+    auto flatView = A | std :: views :: join;
+
+    auto maxElement = std::ranges::max_element(
+        flatView, {}, [](double x) { return std::abs(x); }
+    ); 
+
+    double scale = std :: abs(*maxElement);
+
+    double threshold = reltol*scale;
     
     for (std :: size_t i = 0; i < A.size(); i++){
             std :: size_t maxrow = i;
@@ -58,6 +69,10 @@ Matrix gaussianElimination(Matrix& A, std :: size_t& swapCounter){
             //Find the pivots along the diagonal
             double pivot = A[i][i];
 
+            if (std :: abs(pivot) <= threshold){
+                return false;
+            }
+
             //Loop around rows below the pivot
             for ( std :: size_t j = i + 1; j < A.size(); j++ ){
                 //Factor is the element below pivot divided by the pivot
@@ -69,17 +84,22 @@ Matrix gaussianElimination(Matrix& A, std :: size_t& swapCounter){
                 }
             }
         }
-    return A;
+    return true;
 }
 
-double determinant(Matrix& A){
+double determinant(const Matrix& A){
+    Matrix temp = A;
+
     std :: size_t swapCounter = 0;
 
-    gaussianElimination(A, swapCounter);
+    if (!gaussianElimination(temp, swapCounter, 1e-12)){
+        std :: cout << "Singular Matrix \n" ;
+        return 0.0;
+    };
 
     double determinant = 1;
 
-    for (std :: size_t i = 0; i < A.size(); i++){
+    for (std :: size_t i = 0; i < temp.size(); i++){
         determinant *= A[i][i];
     }
 
@@ -102,6 +122,20 @@ int main(){
         {8, 7, 9, 8}
     };
 
+    Matrix C = {
+        {0, 1, 1, 5},
+        {4, 3, 3, 6},
+        {1, 2, 4, 7},
+        {8, 7, 9, 8}
+    };
+
+    Matrix D = {
+        {1, 2, 3},
+        {2, 4, 6},
+        {3, 6, 9}
+    };
+
+
     // std :: cout << "Determinant of the Matrix is: " << determinant(A);
-    std :: cout << "Determinant of the Matrix is: " << determinant(B);
+    std :: cout << "Determinant of the Matrix is: \n" << determinant(D);
 }
