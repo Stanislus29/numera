@@ -1,4 +1,4 @@
-//Use Gaussian elimination to calculate the determinant of a matrix
+// Numerical linear algebra: matrix operations and linear-system solving
 #include<iostream>
 #include<vector>
 #include<cmath>
@@ -13,16 +13,8 @@ void requireSquare(const Matrix& A){
         throw std :: invalid_argument("Matrix cannot be empty");
     }
 
-    for (const auto& row : A){
-        if (row.size() != A[0].size()){
-            throw std::invalid_argument("Matrix must be rectangular");
-        }
-    }
-
-    for (std :: size_t i = 0; i < A.size(); i++){
-        if (A.size() != A[i].size()){
-            throw std ::  invalid_argument("Matrix must be square for determinants");
-        }
+    if (A.size() != A[0].size()){
+        throw std::invalid_argument("Matrix must be square");
     }
 }
 
@@ -48,6 +40,65 @@ void printVector(const std::vector<double>& m1) {
     }
 
     std::cout << " ]\n";
+}
+
+void requireRectangular(const Matrix& A){
+    if (A.empty() || A[0].empty()){
+        throw std :: invalid_argument("Matrix cannot be empty");
+    }
+
+    for (std :: size_t i = 0; i < A.size(); i++){
+        if (A[i].size() != A[0].size()){
+            throw std ::  invalid_argument("Matrix Rows must have equal length");
+        }
+    }
+}
+
+void requireCompatibility(const Matrix& A, const Matrix& B){
+    requireRectangular(A);
+    requireRectangular(B);
+
+    if (A[0].size() != B.size()){
+        throw std :: invalid_argument("No of row elements of matrix A must equal no row elements of matrix B");
+    };
+}
+
+Matrix multiplyMatrices(const Matrix& A, const Matrix& B){
+    requireCompatibility(A, B);
+
+    Matrix result (
+        A.size(),
+        std :: vector<double>(B[0].size(), 0.0)
+    );
+
+    for (std :: size_t i = 0; i < A.size(); i++){
+        for (std :: size_t j = 0; j < B[0].size(); j++){
+            for (std :: size_t k = 0; k < A[0].size(); k++){
+                result[i][j] += A[i][k] * B[k][j];
+            }
+        }
+
+    }
+
+    return result;
+}
+
+Matrix transposeMatrix(const Matrix& A){
+
+    requireRectangular(A);
+
+    Matrix result(
+        A[0].size(),
+        std :: vector<double>(A.size(), 0.0)
+    );
+
+    for (std :: size_t i = 0; i < A.size(); i++){
+        for (std :: size_t j = 0; j < A[0].size(); j++){
+            result [j][i] = A[i][j];
+        }
+    }
+
+    return result;
 }
 
 std :: vector <double> findVariables(const Matrix& A, const std::vector<double>& b){
@@ -174,7 +225,7 @@ double matrixInfinityNorm(const Matrix& A){
     return maxNorm;
 }
 
-double l2Norm(const std::vector<double> r){
+double l2Norm(const std::vector<double>& r){
     double sumSquares = 0.0;
 
     for (std::size_t i = 0; i < r.size(); i++){
@@ -182,6 +233,45 @@ double l2Norm(const std::vector<double> r){
     }
 
     return std::sqrt(sumSquares);
+}
+
+Matrix identityMatrix(std::size_t n){
+    Matrix result(
+        n,
+        std::vector<double>(n, 0.0)
+    );
+
+    for (std::size_t i = 0; i < n; i++){
+        result[i][i] = 1.0;
+    }
+
+    return result;
+}
+
+Matrix inverseMatrix(const Matrix& A){
+    requireSquare(A);
+    //id represents identity
+    Matrix id = identityMatrix(A.size());
+
+    Matrix inverse;
+
+    //extract columns of identity matrices into vectors
+    for(std::size_t i = 0; i < id.size(); i++){
+        std::vector<double> result(id.size(), 0.0);
+
+        for(std::size_t j = 0; j < id.size(); j++){
+            result[j] = (id[j][i]);
+        }
+        inverse.push_back(solveLinearSystem(A, result, 1e-12));
+    }
+    return transposeMatrix(inverse);
+}
+
+double conditionNumber(const Matrix& A){
+    Matrix inv = inverseMatrix(A);
+
+    return matrixInfinityNorm(A) *
+           matrixInfinityNorm(inv);
 }
 
 int main(){
@@ -199,6 +289,12 @@ int main(){
     Matrix C = {
         {1, 1},
         {1, 1.0000001}
+    };
+
+    Matrix D = {
+        {0, 2, 1},
+        {1, 1, 1},
+        {2, 1, 3}
     };
 
     std::vector<double> b = {5, 6, 12};
@@ -221,6 +317,24 @@ int main(){
 
     std :: cout << '\n';
     std :: cout << "Matrix Infinity Norm: " << matrixInfinityNorm(C);
+
+    std :: cout << '\n';
+    std :: cout << "Print Identity Matrix: \n";
+    printMatrix(identityMatrix(D.size()));
+
+    std :: cout << '\n';
+    Matrix inv = inverseMatrix(D);
+
+    std::cout << "Inverse:\n";
+    printMatrix(inv);
+    std :: cout << '\n';
+
+    std::cout << "A multiplied by its inverse:\n";
+    printMatrix(multiplyMatrices(D, inv));
+
+    std::cout << "Condition number of D: " << conditionNumber(D) << '\n';
+
+    std::cout << "Condition number of C: " << conditionNumber(C) << '\n';
 
     std :: cout << '\n';
 }
