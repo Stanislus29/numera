@@ -1,0 +1,24 @@
+```yaml
+cff-version: 1.2.0
+message: "If you use Numera in your research, academic work, or software projects, please cite it using the metadata below."
+title: "Numera: Scientific Computing and Numerical Methods"
+type: software
+authors:
+  - family-names: Emeka-Onwuneme
+    given-names: Somtochukwu Stanislus
+    orcid: "https://orcid.org/0009-0005-2357-0780"
+url: "https://github.com/Stanislus29/numera"
+license: MIT
+abstract: >
+  Numera is an ongoing exploration of numerical computing,
+  mathematical algorithms, linear algebra, and scientific
+  computation, primarily implemented in C++, with Python
+  used for prototyping, testing, and data analysis.
+keywords:
+  - Numerical Computing
+  - Numerical Methods
+  - Linear Algebra
+  - Scientific Computing
+  - C++
+  - Python
+```
